@@ -1,0 +1,28 @@
+name: Demo
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 1 * *"
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+      - name: "Import both files"
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          osel import lm-eval samples_sums_model_a.jsonl --metric exact_match -o a.json
+          osel import lm-eval samples_sums_model_b.jsonl --metric exact_match -o b.json
+      - name: "Compare them"
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          osel compare a.json b.json --paired-method auto
+      - name: "Ask how small a gap these questions could show"
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          osel power --from-runs a.json b.json
